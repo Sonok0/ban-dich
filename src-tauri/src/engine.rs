@@ -1501,13 +1501,15 @@ mod tests {
         let out = dir.path().join("ban dich.pdf");
         let report = engine.export(&job.id, &out, "pdf", false).await.unwrap();
         assert!(report.overflow.iter().all(|o| o.scale < 0.8), "{report:?}");
+        // -X utf8: trên Windows stdout mặc định là cp1252, in chữ ngoài bảng mã (dấu tiếng Việt, ký tự ghép "ﬁ") sẽ lỗi.
         let text = |path: &Path| {
             let output = std::process::Command::new(&python.program)
                 .args(&python.args)
-                .args(["-c", "import sys,pymupdf; print(''.join(p.get_text() for p in pymupdf.open(sys.argv[1])))"])
+                .args(["-X", "utf8", "-c", "import sys,pymupdf; print(''.join(p.get_text() for p in pymupdf.open(sys.argv[1])))"])
                 .arg(path)
                 .output()
                 .unwrap();
+            assert!(output.status.success(), "đọc chữ PDF lỗi: {}", String::from_utf8_lossy(&output.stderr));
             String::from_utf8_lossy(&output.stdout).into_owned()
         };
         let body = text(&out);

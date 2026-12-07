@@ -28,7 +28,7 @@ jobs:
           cache: npm
 
       # Python + pdfplumber + PyMuPDF để chạy test đọc PDF và dựng PDF thật qua sidecar.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         id: python
         with:
           python-version: "3.12"
