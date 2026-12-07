@@ -1,0 +1,69 @@
+# Build song song bộ cài Windows (.exe, .msi) và macOS (.dmg, chỉ cho chip Apple — M1 trở lên),
+# rồi gom vào một bản Release nháp trên GitHub.
+# Chạy khi đẩy tag dạng v0.3.1, hoặc bấm "Run workflow" trong tab Actions.
+name: Phát hành
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Bộ cài ${{ matrix.name }}
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            platform: windows-latest
+            args: ""
+          - name: macOS (chip Apple)
+            platform: macos-latest
+            args: --target aarch64-apple-darwin
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin' || '' }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+          key: ${{ matrix.name }}
+
+      - name: Cài gói giao diện
+        run: npm ci
+
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Ký và notarize bản macOS (tùy chọn): thêm các secret APPLE_CERTIFICATE,
+          # APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY, APPLE_ID, APPLE_PASSWORD, APPLE_TEAM_ID
+          # rồi bỏ dấu # ở các dòng dưới. Không có thì bộ cài vẫn được tạo (chưa ký).
+          # APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          # APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          # APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          # APPLE_ID: ${{ secrets.APPLE_ID }}
+          # APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          # APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        with:
+          tagName: v__VERSION__
+          releaseName: Bản Dịch v__VERSION__
+          releaseBody: |
+            Bộ cài cho Windows và macOS.
+            - Windows: tải tệp .exe (hoặc .msi).
+            - macOS: tệp .dmg có "aarch64" — chỉ chạy trên Mac chip Apple (M1 trở lên), không hỗ trợ Mac chip Intel.
+            Cần Python 3.11+ có pdfplumber để đọc PDF (thêm pymupdf để xuất PDF giữ bố cục) — xem README.
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}

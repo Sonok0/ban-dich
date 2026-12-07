@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Tên hiển thị trong Finder và Dock (tên tệp .app vẫn không dấu). -->
+  <key>CFBundleDisplayName</key>
+  <string>Bản Dịch</string>
+</dict>
+</plist>

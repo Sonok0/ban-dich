@@ -1,0 +1,40 @@
+[package]
+name = "ban-dich"
+version = "0.5.0"
+description = "Bản Dịch — dịch PDF Anh ↔ Việt qua API DeepSeek, giữ cấu trúc và đối chiếu từng câu"
+edition = "2021"
+
+[lib]
+name = "ban_dich_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+rusqlite = { version = "0.43", features = ["bundled"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "process", "fs"] }
+tokio-util = "0.7"
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+fancy-regex = "0.21"
+regex = "1"
+docx-rs = "0.4"
+log = "0.4"
+zip = { version = "8.6", default-features = false, features = ["deflate"] }
+keyring = { version = "3", features = ["windows-native", "apple-native", "linux-native"] }
+aho-corasick = "1"
+csv = "1"
+calamine = { version = "0.32", default-features = false }
+unicode-normalization = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
+image = { version = "0.25", default-features = false, features = ["png"] }

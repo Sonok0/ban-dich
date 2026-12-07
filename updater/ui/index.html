@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Cập nhật bản mới</title>
+<style>
+  :root { --ink:#182e28; --muted:#566a62; --line:#d8e3db; --teal:#14634f; --well:#f4f8f4; --lime:#dceea5; --warn:#884720; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #f4f6f3; padding: 20px; display: flex; flex-direction: column; gap: 14px; user-select: none; }
+  h1 { font-size: 19px; margin: 0; }
+  .sub { color: var(--muted); margin: 2px 0 0; }
+  .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .slot { border: 2px dashed #b9ccbf; border-radius: 10px; background: #fff; padding: 14px; min-height: 128px; display: flex; flex-direction: column; gap: 6px; transition: .15s; }
+  .slot.hover { border-color: var(--teal); background: var(--well); }
+  .slot.filled { border-style: solid; border-color: var(--teal); }
+  .slot .label { font-weight: 600; }
+  .slot .hint { color: var(--muted); font-size: 13px; }
+  .slot .path { font-size: 12px; word-break: break-all; color: var(--ink); user-select: text; }
+  .slot .name { font-weight: 600; word-break: break-all; }
+  .slot button { margin-top: auto; align-self: flex-start; }
+  button { font: inherit; border: 1px solid #b9ccbf; background: #fff; color: var(--ink); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+  button:hover { background: var(--well); }
+  button.accent { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 600; padding: 8px 18px; }
+  button.accent:hover { background: #0d4e3e; }
+  button:disabled { opacity: .45; cursor: default; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .versions { font-size: 16px; font-weight: 600; }
+  .versions .arrow { color: var(--teal); padding: 0 6px; }
+  ul { margin: 6px 0 0; padding-left: 18px; }
+  li { margin: 2px 0; }
+  .warn { color: var(--warn); }
+  .muted { color: var(--muted); font-size: 13px; }
+  code { background: var(--well); padding: 0 4px; border-radius: 3px; font-size: 12.5px; user-select: text; word-break: break-all; }
+  details { margin-top: 6px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  .actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .actions label { display: flex; align-items: center; gap: 6px; }
+  .actions .spacer { flex: 1; }
+  .done { border-color: var(--teal); background: #f0f8f2; }
+  .error { border-color: var(--warn); background: #fbf3ee; color: var(--warn); user-select: text; white-space: pre-wrap; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div>
+    <h1>Cập nhật bản mới</h1>
+    <p class="sub">Kéo thả tệp <b>.zip bản mới</b> và <b>thư mục bản cũ</b> vào cửa sổ (thả vào đâu cũng được, cùng lúc hay lần lượt).</p>
+  </div>
+
+  <div class="slots">
+    <div class="slot" id="slot-zip">
+      <div class="label">① Bản mới (.zip)</div>
+      <div class="hint" id="zip-hint">Ví dụ ban-dich-rs-0.5.0.zip</div>
+      <div class="name" id="zip-name" hidden></div>
+      <div class="path" id="zip-path" hidden></div>
+      <button id="pick-zip">Chọn tệp…</button>
+    </div>
+    <div class="slot" id="slot-dir">
+      <div class="label">② Thư mục bản cũ</div>
+      <div class="hint" id="dir-hint">Thư mục đã giải nén lần trước, ví dụ ban-dich-rs-0.4.1</div>
+      <div class="name" id="dir-name" hidden></div>
+      <div class="path" id="dir-path" hidden></div>
+      <button id="pick-dir">Chọn thư mục…</button>
+    </div>
+  </div>
+
+  <div class="panel" id="plan" hidden></div>
+  <div class="panel error" id="error" hidden></div>
+  <div class="panel done" id="done" hidden></div>
+
+  <div class="actions" id="actions" hidden>
+    <label title="Mặc định bản cũ được giữ lại (đổi tên thành …-ban-cu) để quay lại nếu cần">
+      <input type="checkbox" id="delete-old"> Xóa bản cũ sau khi cập nhật
+    </label>
+    <span class="spacer"></span>
+    <button class="accent" id="apply">Cập nhật</button>
+  </div>
+
+<script>
+const T = window.__TAURI__;
+const invoke = T.core.invoke;
+const $ = (id) => document.getElementById(id);
+const state = { zip: null, dir: null, plan: null, busy: false };
+const leaf = (p) => p.split(/[\\/]/).filter(Boolean).pop() || p;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+function show(slot, path) {
+  $(`${slot}-hint`).hidden = !!path;
+  $(`${slot}-name`).hidden = !path;
+  $(`${slot}-path`).hidden = !path;
+  $(`slot-${slot}`).classList.toggle("filled", !!path);
+  if (path) {
+    $(`${slot}-name`).textContent = leaf(path);
+    $(`${slot}-path`).textContent = path;
+  }
+}
+
+async function accept(paths) {
+  if (state.busy) return;
+  let rejected = [];
+  for (const path of paths) {
+    const kind = await invoke("path_kind", { path });
+    if (kind === "zip") state.zip = path;
+    else if (kind === "dir") state.dir = path;
+    else rejected.push(leaf(path));
+  }
+  show("zip", state.zip);
+  show("dir", state.dir);
+  $("done").hidden = true;
+  if (rejected.length) return fail(`Không dùng được: ${rejected.join(", ")}.\nCần một tệp .zip và một thư mục.`);
+  await refresh();
+}
+
+function fail(message) {
+  $("error").textContent = message;
+  $("error").hidden = false;
+  $("plan").hidden = true;
+  $("actions").hidden = true;
+}
+
+async function refresh() {
+  $("error").hidden = true;
+  state.plan = null;
+  if (!state.zip || !state.dir) {
+    $("plan").hidden = true;
+    $("actions").hidden = true;
+    return;
+  }
+  try {
+    const plan = await invoke("plan_update", { zip: state.zip, folder: state.dir });
+    state.plan = plan;
+    const kept = plan.kept.length ? plan.kept.map((k) => `<code>${esc(k)}</code>`).join(" ") : "không có";
+    const removed = plan.removed.length
+      ? `<details><summary>${plan.removed.length} tệp bản mới không còn — vẫn nằm trong bản cũ đã sao lưu</summary><ul>${plan.removed.slice(0, 200).map((f) => `<li><code>${esc(f)}</code></li>`).join("")}${plan.removed.length > 200 ? "<li>…</li>" : ""}</ul></details>`
+      : "";
+    const warnings = plan.warnings.map((w) => `<li class="warn">⚠ ${esc(w)}</li>`).join("");
+    $("plan").innerHTML = `
+      <div class="versions">${esc(plan.name)} ${esc(plan.oldVersion ?? "?")}<span class="arrow">→</span>${esc(plan.newVersion)}</div>
+      <ul>
+        ${warnings}
+        <li>${plan.added} tệp mới, ${plan.changed} tệp thay đổi, ${plan.unchanged} tệp giữ nguyên.</li>
+        <li>Giữ lại từ bản cũ: ${kept}</li>
+        <li>Thư mục sau khi cập nhật: <code>${esc(leaf(plan.targetDir))}</code></li>
+        <li class="muted">Bản cũ đổi tên thành <code>${esc(leaf(plan.backupDir))}</code> (trừ khi chọn xóa).</li>
+      </ul>${removed}`;
+    $("plan").hidden = false;
+    $("actions").hidden = false;
+    $("apply").textContent = plan.warnings.length ? "Vẫn cập nhật" : "Cập nhật";
+  } catch (error) {
+    fail(String(error));
+  }
+}
+
+async function apply() {
+  if (!state.plan || state.busy) return;
+  const deleteOld = $("delete-old").checked;
+  if (deleteOld && !(await T.dialog.ask(`Xóa hẳn thư mục bản cũ sau khi cập nhật?\n${state.dir}`, { title: "Xóa bản cũ", kind: "warning", okLabel: "Xóa", cancelLabel: "Hủy" }))) return;
+  state.busy = true;
+  $("apply").disabled = true;
+  $("apply").textContent = "Đang cập nhật…";
+  try {
+    const result = await invoke("apply_update", { zip: state.zip, folder: state.dir, deleteOld });
+    $("done").innerHTML = `
+      <div class="versions">✓ Đã cập nhật lên ${esc(state.plan.newVersion)}</div>
+      <ul>
+        <li>Thư mục mới: <code>${esc(result.targetDir)}</code> (${result.files} tệp)</li>
+        <li>${result.backupDir ? `Bản cũ: <code>${esc(result.backupDir)}</code>` : "Đã xóa bản cũ."}</li>
+        ${result.warnings.map((w) => `<li class="warn">${esc(w)}</li>`).join("")}
+      </ul>
+      <p style="margin:10px 0 0"><button id="reveal">Mở thư mục mới</button></p>`;
+    $("done").hidden = false;
+    $("reveal").onclick = () => invoke("reveal", { path: result.targetDir });
+    $("plan").hidden = true;
+    $("actions").hidden = true;
+    state.dir = result.targetDir;
+    state.zip = null;
+    show("zip", null);
+    show("dir", state.dir);
+  } catch (error) {
+    fail(`${error}\n\nKhông có gì bị thay đổi: thư mục cũ vẫn nguyên như trước.`);
+  } finally {
+    state.busy = false;
+    $("apply").disabled = false;
+  }
+}
+
+$("pick-zip").onclick = async () => {
+  const path = await T.dialog.open({ title: "Chọn bản mới", multiple: false, directory: false, filters: [{ name: "Tệp zip", extensions: ["zip"] }] });
+  if (typeof path === "string") accept([path]);
+};
+$("pick-dir").onclick = async () => {
+  const path = await T.dialog.open({ title: "Chọn thư mục bản cũ", multiple: false, directory: true });
+  if (typeof path === "string") accept([path]);
+};
+$("apply").onclick = apply;
+
+invoke("startup_paths").then((paths) => paths.length && accept(paths));
+
+T.webviewWindow.getCurrentWebviewWindow().onDragDropEvent((event) => {
+  const type = event.payload.type;
+  const hover = type === "enter" || type === "over";
+  for (const id of ["slot-zip", "slot-dir"]) $(id).classList.toggle("hover", hover);
+  if (type === "drop") accept(event.payload.paths);
+});
+</script>
+</body>
+</html>

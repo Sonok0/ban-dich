@@ -1,0 +1,3 @@
+pdfplumber>=0.11,<0.12
+# Xuất PDF giữ bố cục (tùy chọn)
+pymupdf>=1.24
