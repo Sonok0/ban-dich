@@ -1,0 +1,56 @@
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index f4fb3db..5803333 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -1,4 +1,4 @@
+-# Build song song bộ cài Windows (.exe, .msi) và macOS (.dmg, chỉ cho chip Apple — M1 trở lên),
++# Build song song bộ cài Windows (.exe) và macOS (.dmg, chỉ cho chip Apple — M1 trở lên),
+ # rồi gom vào một bản Release nháp trên GitHub.
+ # Chạy khi đẩy tag dạng v0.3.1, hoặc bấm "Run workflow" trong tab Actions.
+ name: Phát hành
+@@ -61,7 +61,7 @@ jobs:
+           releaseName: Bản Dịch v__VERSION__
+           releaseBody: |
+             Bộ cài cho Windows và macOS.
+-            - Windows: tải tệp .exe (hoặc .msi).
++            - Windows: tải tệp …_x64-setup.exe.
+             - macOS: tệp .dmg có "aarch64" — chỉ chạy trên Mac chip Apple (M1 trở lên), không hỗ trợ Mac chip Intel.
+             Cần Python 3.11+ có pdfplumber để đọc PDF (thêm pymupdf để xuất PDF giữ bố cục) — xem README.
+           releaseDraft: true
+diff --git a/README.md b/README.md
+index 6914320..7427820 100644
+--- a/README.md
++++ b/README.md
+@@ -18,7 +18,7 @@ Kiến trúc: lõi Rust (Tauri 2), giao diện React (TypeScript, Vite, Tailwind
+ 
+ | | Windows | macOS |
+ |---|---|---|
+-| Bộ cài | `.exe` (NSIS, cài cho người dùng hiện tại, không cần quyền admin) và `.msi` | `.dmg` chứa `Ban Dich.app`, chỉ cho chip Apple (`aarch64`) |
++| Bộ cài | `.exe` (NSIS, cài cho người dùng hiện tại, không cần quyền admin) | `.dmg` chứa `Ban Dich.app`, chỉ cho chip Apple (`aarch64`) |
+ | Nền giao diện | WebView2 (Chromium); bộ cài tự tải nếu máy thiếu | WKWebView (WebKit của Safari), có sẵn trong hệ điều hành |
+ | Nơi lưu API key | Windows Credential Manager | Keychain |
+ | Thư mục dữ liệu mặc định | `%LOCALAPPDATA%\vn.bandich.app` | `~/Library/Application Support/vn.bandich.app` |
+diff --git a/src-tauri/tauri.windows.conf.json b/src-tauri/tauri.windows.conf.json
+index b7bcd3b..c0b24f6 100644
+--- a/src-tauri/tauri.windows.conf.json
++++ b/src-tauri/tauri.windows.conf.json
+@@ -2,8 +2,7 @@
+   "$schema": "https://schema.tauri.app/config/2",
+   "bundle": {
+     "targets": [
+-      "nsis",
+-      "msi"
++      "nsis"
+     ],
+     "windows": {
+       "webviewInstallMode": {
+@@ -11,9 +10,6 @@
+       },
+       "nsis": {
+         "installMode": "currentUser"
+-      },
+-      "wix": {
+-        "upgradeCode": "30B7F111-A9BE-554D-BCEA-96B497EF7F50"
+       }
+     }
+   }

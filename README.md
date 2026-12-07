@@ -18,7 +18,7 @@ Kiến trúc: lõi Rust (Tauri 2), giao diện React (TypeScript, Vite, Tailwind
 
 | | Windows | macOS |
 |---|---|---|
-| Bộ cài | `.exe` (NSIS, cài cho người dùng hiện tại, không cần quyền admin) và `.msi` | `.dmg` chứa `Ban Dich.app`, chỉ cho chip Apple (`aarch64`) |
+| Bộ cài | `.exe` (NSIS, cài cho người dùng hiện tại, không cần quyền admin) | `.dmg` chứa `Ban Dich.app`, chỉ cho chip Apple (`aarch64`) |
 | Nền giao diện | WebView2 (Chromium); bộ cài tự tải nếu máy thiếu | WKWebView (WebKit của Safari), có sẵn trong hệ điều hành |
 | Nơi lưu API key | Windows Credential Manager | Keychain |
 | Thư mục dữ liệu mặc định | `%LOCALAPPDATA%\vn.bandich.app` | `~/Library/Application Support/vn.bandich.app` |

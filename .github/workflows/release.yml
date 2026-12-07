@@ -1,4 +1,4 @@
-# Build song song bộ cài Windows (.exe, .msi) và macOS (.dmg, chỉ cho chip Apple — M1 trở lên),
+# Build song song bộ cài Windows (.exe) và macOS (.dmg, chỉ cho chip Apple — M1 trở lên),
 # rồi gom vào một bản Release nháp trên GitHub.
 # Chạy khi đẩy tag dạng v0.3.1, hoặc bấm "Run workflow" trong tab Actions.
 name: Phát hành
@@ -61,7 +61,7 @@ jobs:
           releaseName: Bản Dịch v__VERSION__
           releaseBody: |
             Bộ cài cho Windows và macOS.
-            - Windows: tải tệp .exe (hoặc .msi).
+            - Windows: tải tệp …_x64-setup.exe.
             - macOS: tệp .dmg có "aarch64" — chỉ chạy trên Mac chip Apple (M1 trở lên), không hỗ trợ Mac chip Intel.
             Cần Python 3.11+ có pdfplumber để đọc PDF (thêm pymupdf để xuất PDF giữ bố cục) — xem README.
           releaseDraft: true
